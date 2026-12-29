@@ -1,7 +1,7 @@
 // Service Worker for 奶茶树 Milk Tea Tree
 // Strategy: Network-First for HTML/data so iPad auto-updates when online,
 // falling back to cache seamlessly when offline.
-const CACHE_NAME = 'milk-tea-tree-v9';
+const CACHE_NAME = 'milk-tea-tree-v10';
 const ASSETS = [
   './',
   './index.html',
