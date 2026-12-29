@@ -1,0 +1,2624 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="奶茶树" />
+  <title>奶茶树 Milk Tea Tree — 交互式思维导图</title>
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="apple-touch-icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='%23261e18'/><text x='50' y='68' font-size='58' text-anchor='middle'>🧋</text></svg>" />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🧋</text></svg>" />
+  <style>
+    :root {
+      --bg-canvas: #faf7f2;
+      --bg-dot: rgba(139, 115, 85, 0.14);
+      --bg-surface: rgba(255, 253, 250, 0.92);
+      --bg-surface-solid: #fffdfa;
+      --bg-elevated: #f3ede4;
+      --border-subtle: rgba(92, 72, 48, 0.12);
+      --border-strong: rgba(92, 72, 48, 0.24);
+      --text-primary: #261e18;
+      --text-secondary: #685b4f;
+      --text-muted: #988b7d;
+      --accent: #b57b3a;
+      --accent-soft: rgba(181, 123, 58, 0.12);
+      --shadow-sm: 0 2px 8px rgba(38, 30, 24, 0.06);
+      --shadow-md: 0 8px 28px rgba(38, 30, 24, 0.10);
+      --shadow-lg: 0 18px 48px rgba(38, 30, 24, 0.14);
+      --node-bg: #ffffff;
+      --node-shadow: 0 2px 10px rgba(38, 30, 24, 0.07);
+      --root-bg: #261e18;
+      --root-text: #faf7f2;
+      --highlight-bg: #fff3c4;
+      --highlight-border: #d97706;
+      --radius-sm: 8px;
+      --radius-md: 12px;
+      --radius-lg: 16px;
+      --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+    }
+
+    [data-theme="dark"] {
+      --bg-canvas: #151210;
+      --bg-dot: rgba(226, 204, 178, 0.10);
+      --bg-surface: rgba(28, 24, 21, 0.90);
+      --bg-surface-solid: #1e1a16;
+      --bg-elevated: #28221d;
+      --border-subtle: rgba(235, 215, 190, 0.11);
+      --border-strong: rgba(235, 215, 190, 0.22);
+      --text-primary: #f5efe7;
+      --text-secondary: #b8aa9c;
+      --text-muted: #84776a;
+      --accent: #d89b52;
+      --accent-soft: rgba(216, 155, 82, 0.16);
+      --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.28);
+      --shadow-md: 0 8px 28px rgba(0, 0, 0, 0.42);
+      --shadow-lg: 0 18px 48px rgba(0, 0, 0, 0.56);
+      --node-bg: #231e1a;
+      --node-shadow: 0 3px 12px rgba(0, 0, 0, 0.36);
+      --root-bg: #d89b52;
+      --root-text: #18130f;
+      --highlight-bg: rgba(217, 119, 6, 0.28);
+      --highlight-border: #f59e0b;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      overscroll-behavior: none;
+      font-family: var(--font-sans);
+      background: var(--bg-canvas);
+      color: var(--text-primary);
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    /* Device Authorization Lock Screen */
+    .auth-gate {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background-color: var(--bg-canvas);
+      background-image: radial-gradient(var(--bg-dot) 1.25px, transparent 1.25px);
+      background-size: 24px 24px;
+    }
+
+    .auth-gate.hidden {
+      display: none;
+    }
+
+    .auth-card {
+      width: 100%;
+      max-width: 420px;
+      background: var(--bg-surface-solid);
+      border: 1px solid var(--border-subtle);
+      border-radius: 20px;
+      padding: 28px 24px 24px;
+      box-shadow: var(--shadow-lg);
+      text-align: center;
+    }
+
+    .auth-logo {
+      width: 56px;
+      height: 56px;
+      margin: 0 auto 14px;
+      border-radius: 16px;
+      background: linear-gradient(135deg, #c68642 0%, #8d5524 100%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 28px;
+      box-shadow: 0 6px 18px rgba(141, 85, 36, 0.25);
+    }
+
+    .auth-card h2 {
+      font-size: 18px;
+      font-weight: 700;
+      margin-bottom: 6px;
+    }
+
+    .auth-desc {
+      font-size: 13px;
+      color: var(--text-secondary);
+      line-height: 1.5;
+      margin-bottom: 18px;
+    }
+
+    .auth-id-box {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background: var(--bg-elevated);
+      border: 1px dashed var(--border-strong);
+      border-radius: 12px;
+      padding: 10px 12px;
+      margin-bottom: 16px;
+    }
+
+    .auth-id-code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      color: var(--text-primary);
+      user-select: text;
+      -webkit-user-select: text;
+    }
+
+    .auth-input {
+      width: 100%;
+      height: 44px;
+      padding: 0 14px;
+      border-radius: 10px;
+      border: 1px solid var(--border-strong);
+      background: var(--bg-canvas);
+      color: var(--text-primary);
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 14px;
+      outline: none;
+      margin-bottom: 12px;
+    }
+
+    .auth-input:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px var(--accent-soft);
+    }
+
+    .auth-submit {
+      width: 100%;
+      height: 44px;
+      border: none;
+      border-radius: 10px;
+      background: #261e18;
+      color: #faf7f2;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: opacity 0.16s ease, transform 0.12s ease;
+    }
+
+    [data-theme="dark"] .auth-submit {
+      background: #d89b52;
+      color: #18130f;
+    }
+
+    .auth-submit:active {
+      transform: scale(0.98);
+    }
+
+    .auth-error {
+      margin-top: 10px;
+      font-size: 12.5px;
+      color: #c24b13;
+      min-height: 18px;
+    }
+
+    /* Layout Shell */
+    .app-shell {
+      position: relative;
+      width: 100vw;
+      height: 100dvh;
+      display: flex;
+      overflow: hidden;
+    }
+
+    /* Top Header Bar */
+    .topbar {
+      position: fixed;
+      top: calc(14px + env(safe-area-inset-top, 0px));
+      left: calc(14px + env(safe-area-inset-left, 0px));
+      right: calc(14px + env(safe-area-inset-right, 0px));
+      height: 54px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 0 14px;
+      background: var(--bg-surface);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-md);
+      z-index: 30;
+    }
+
+    .topbar-left, .topbar-center, .topbar-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding-right: 8px;
+    }
+
+    .brand-icon {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, #c68642 0%, #8d5524 100%);
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 18px;
+      box-shadow: 0 3px 10px rgba(141, 85, 36, 0.28);
+      flex-shrink: 0;
+    }
+
+    .brand-text h1 {
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+      line-height: 1.2;
+      white-space: nowrap;
+    }
+
+    .brand-text span {
+      font-size: 11px;
+      color: var(--text-muted);
+      display: block;
+      white-space: nowrap;
+    }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      height: 34px;
+      padding: 0 11px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-subtle);
+      background: var(--bg-surface-solid);
+      color: var(--text-primary);
+      font-size: 12.5px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: background 0.16s ease, border-color 0.16s ease, transform 0.12s ease;
+      white-space: nowrap;
+    }
+
+    .btn:hover {
+      background: var(--bg-elevated);
+      border-color: var(--border-strong);
+    }
+
+    .btn:active {
+      transform: scale(0.97);
+    }
+
+    .btn.active {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      color: var(--accent);
+      font-weight: 600;
+    }
+
+    .btn-icon {
+      width: 34px;
+      padding: 0;
+    }
+
+    .btn svg {
+      width: 15px;
+      height: 15px;
+      flex-shrink: 0;
+    }
+
+    .lang-switch {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-subtle);
+      background: var(--bg-elevated);
+      gap: 2px;
+    }
+
+    .lang-btn {
+      height: 28px;
+      padding: 0 10px;
+      border: none;
+      border-radius: 6px;
+      background: transparent;
+      color: var(--text-secondary);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.16s ease, color 0.16s ease, box-shadow 0.16s ease;
+      white-space: nowrap;
+    }
+
+    .lang-btn:hover {
+      color: var(--text-primary);
+    }
+
+    .lang-btn.active {
+      background: var(--bg-surface-solid);
+      color: var(--accent);
+      box-shadow: 0 1px 4px rgba(38, 30, 24, 0.12);
+    }
+
+    .divider-v {
+      width: 1px;
+      height: 22px;
+      background: var(--border-subtle);
+      margin: 0 2px;
+    }
+
+    /* Search Box */
+    .search-wrap {
+      position: relative;
+      width: 240px;
+    }
+
+    .search-wrap svg {
+      position: absolute;
+      left: 10px;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 14px;
+      height: 14px;
+      color: var(--text-muted);
+      pointer-events: none;
+    }
+
+    .search-input {
+      width: 100%;
+      height: 34px;
+      padding: 0 32px 0 32px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-subtle);
+      background: var(--bg-elevated);
+      color: var(--text-primary);
+      font-size: 13px;
+      outline: none;
+      transition: border-color 0.18s ease, background 0.18s ease, box-shadow 0.18s ease;
+    }
+
+    .search-input:focus {
+      background: var(--bg-surface-solid);
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px var(--accent-soft);
+    }
+
+    .search-clear {
+      position: absolute;
+      right: 6px;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 22px;
+      height: 22px;
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      border-radius: 50%;
+      cursor: pointer;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      font-size: 14px;
+    }
+
+    .search-clear.visible {
+      display: flex;
+    }
+
+    .search-clear:hover {
+      background: var(--border-subtle);
+      color: var(--text-primary);
+    }
+
+    /* Category Filter Strip */
+    .filter-bar {
+      position: fixed;
+      top: 78px;
+      left: 14px;
+      right: 14px;
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      overflow-x: auto;
+      padding: 2px 2px 6px;
+      z-index: 20;
+      pointer-events: none;
+      scrollbar-width: none;
+    }
+
+    .filter-bar::-webkit-scrollbar { display: none; }
+
+    .cat-chip {
+      pointer-events: auto;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      height: 30px;
+      padding: 0 11px;
+      border-radius: 999px;
+      border: 1px solid var(--border-subtle);
+      background: var(--bg-surface);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      color: var(--text-secondary);
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+      white-space: nowrap;
+      box-shadow: var(--shadow-sm);
+      transition: all 0.16s ease;
+    }
+
+    .cat-chip:hover {
+      transform: translateY(-1px);
+      color: var(--text-primary);
+      border-color: var(--border-strong);
+    }
+
+    .cat-chip.active {
+      color: #fff;
+      border-color: transparent;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+    }
+
+    .cat-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    .cat-chip.active .cat-dot {
+      background: rgba(255, 255, 255, 0.9) !important;
+    }
+
+    .cat-count {
+      font-size: 10.5px;
+      opacity: 0.72;
+    }
+
+    /* Left Sidebar (Outline & Search Results) */
+    .sidebar {
+      position: fixed;
+      top: 118px;
+      left: 14px;
+      bottom: 16px;
+      width: 296px;
+      background: var(--bg-surface);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-lg);
+      z-index: 25;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      transform: translateX(0);
+      transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s ease;
+    }
+
+    .sidebar.collapsed {
+      transform: translateX(calc(-100% - 24px));
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .sidebar-header {
+      padding: 12px 14px;
+      border-bottom: 1px solid var(--border-subtle);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--text-secondary);
+    }
+
+    .sidebar-body {
+      flex: 1;
+      overflow-y: auto;
+      padding: 8px;
+      user-select: text;
+    }
+
+    .sidebar-body::-webkit-scrollbar {
+      width: 5px;
+    }
+    .sidebar-body::-webkit-scrollbar-thumb {
+      background: var(--border-strong);
+      border-radius: 99px;
+    }
+
+    .outline-cat {
+      margin-bottom: 6px;
+    }
+
+    .outline-cat-title {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      padding: 8px 9px;
+      border-radius: var(--radius-sm);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      color: var(--text-primary);
+      transition: background 0.14s ease;
+    }
+
+    .outline-cat-title:hover {
+      background: var(--bg-elevated);
+    }
+
+    .outline-chevron {
+      width: 14px;
+      height: 14px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--text-muted);
+      font-size: 11px;
+      flex-shrink: 0;
+      transition: transform 0.18s ease;
+    }
+
+    .outline-cat.open .outline-chevron {
+      transform: rotate(90deg);
+      color: var(--text-primary);
+    }
+
+    .outline-cat-badge {
+      margin-left: auto;
+      font-size: 11px;
+      color: var(--text-muted);
+      font-weight: 500;
+    }
+
+    .outline-drinks {
+      padding-left: 20px;
+      margin-top: 2px;
+      display: none;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .outline-cat.open .outline-drinks {
+      display: flex;
+    }
+
+    .outline-drink {
+      display: flex;
+      align-items: baseline;
+      gap: 6px;
+      padding: 6px 9px;
+      border-radius: 7px;
+      font-size: 12px;
+      color: var(--text-secondary);
+      cursor: pointer;
+      line-height: 1.35;
+      border-left: 2px solid transparent;
+      transition: background 0.14s ease, color 0.14s ease;
+    }
+
+    .size-badge {
+      flex-shrink: 0;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 40px;
+      padding: 1px 5px;
+      border-radius: 5px;
+      font-size: 10.5px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: -0.01em;
+    }
+
+    .size-500 {
+      background: rgba(43, 123, 185, 0.12);
+      color: #21679c;
+    }
+
+    .size-700 {
+      background: rgba(181, 123, 58, 0.14);
+      color: #8f5c22;
+    }
+
+    .size-1L {
+      background: rgba(217, 107, 39, 0.15);
+      color: #c24b13;
+    }
+
+    .size-na {
+      background: rgba(128, 128, 128, 0.14);
+      color: var(--text-muted);
+    }
+
+    [data-theme="dark"] .size-500 {
+      background: rgba(96, 178, 240, 0.18);
+      color: #7cc4fa;
+    }
+
+    [data-theme="dark"] .size-700 {
+      background: rgba(216, 155, 82, 0.20);
+      color: #e6b475;
+    }
+
+    [data-theme="dark"] .size-1L {
+      background: rgba(242, 126, 56, 0.22);
+      color: #ff9f66;
+    }
+
+    .outline-drink:hover {
+      background: var(--bg-elevated);
+      color: var(--text-primary);
+    }
+
+    .outline-drink.active {
+      background: var(--accent-soft);
+      color: var(--text-primary);
+      font-weight: 600;
+      border-left-color: var(--accent);
+    }
+
+    .search-result-item {
+      padding: 8px 10px;
+      border-radius: 9px;
+      cursor: pointer;
+      border: 1px solid transparent;
+      margin-bottom: 5px;
+      transition: background 0.14s ease, border-color 0.14s ease;
+    }
+
+    .search-result-item:hover {
+      background: var(--bg-elevated);
+      border-color: var(--border-subtle);
+    }
+
+    .search-result-path {
+      font-size: 10.5px;
+      color: var(--text-muted);
+      margin-bottom: 3px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .search-result-text {
+      font-size: 12.5px;
+      color: var(--text-primary);
+      line-height: 1.4;
+    }
+
+    .search-result-text mark {
+      background: var(--highlight-bg);
+      color: var(--text-primary);
+      padding: 0 2px;
+      border-radius: 3px;
+    }
+
+    /* Right Recipe Drawer */
+    .recipe-drawer {
+      position: fixed;
+      top: 118px;
+      right: 14px;
+      bottom: 16px;
+      width: 370px;
+      max-width: calc(100vw - 28px);
+      background: var(--bg-surface);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-lg);
+      z-index: 26;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      transform: translateX(0);
+      transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s ease;
+    }
+
+    .recipe-drawer.closed {
+      transform: translateX(calc(100% + 28px));
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .drawer-header {
+      padding: 14px 16px;
+      border-bottom: 1px solid var(--border-subtle);
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .drawer-cat-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 11px;
+      font-weight: 600;
+      padding: 2px 8px;
+      border-radius: 999px;
+      color: #fff;
+      margin-bottom: 6px;
+    }
+
+    .drawer-title {
+      font-size: 15.5px;
+      font-weight: 700;
+      line-height: 1.35;
+      color: var(--text-primary);
+      user-select: text;
+    }
+
+    .drawer-body {
+      flex: 1;
+      overflow-y: auto;
+      padding: 14px 16px 20px;
+      user-select: text;
+    }
+
+    .vessel-card {
+      background: var(--bg-surface-solid);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 12px 13px;
+      margin-bottom: 12px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .vessel-title {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text-primary);
+      margin-bottom: 10px;
+      padding-bottom: 7px;
+      border-bottom: 1px dashed var(--border-subtle);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .vessel-count {
+      font-size: 11px;
+      font-weight: 500;
+      color: var(--text-muted);
+    }
+
+    .step-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 9px;
+      padding: 6px 6px;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: background 0.14s ease;
+    }
+
+    .step-item:hover {
+      background: var(--bg-elevated);
+    }
+
+    .step-check {
+      width: 17px;
+      height: 17px;
+      border-radius: 5px;
+      border: 1.5px solid var(--border-strong);
+      flex-shrink: 0;
+      margin-top: 2px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 11px;
+      color: #fff;
+      transition: all 0.15s ease;
+    }
+
+    .step-item.checked .step-check {
+      background: #3d7a5a;
+      border-color: #3d7a5a;
+    }
+
+    .step-item.checked .step-cn {
+      text-decoration: line-through;
+      opacity: 0.52;
+    }
+
+    .step-content {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .step-cn {
+      font-size: 13px;
+      line-height: 1.45;
+      color: var(--text-primary);
+      word-break: break-word;
+    }
+
+    .step-en {
+      font-size: 11.5px;
+      line-height: 1.4;
+      color: var(--text-muted);
+      margin-top: 2px;
+      word-break: break-word;
+    }
+
+    /* Mind Map Canvas */
+    .canvas-viewport {
+      position: relative;
+      flex: 1;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      cursor: grab;
+      background-color: var(--bg-canvas);
+      background-image: radial-gradient(var(--bg-dot) 1.25px, transparent 1.25px);
+      background-size: 24px 24px;
+      touch-action: none;
+    }
+
+    .canvas-viewport.dragging {
+      cursor: grabbing;
+    }
+
+    #mindmap-svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    /* SVG Node Styles */
+    .mm-link {
+      fill: none;
+      stroke-linecap: round;
+      transition: stroke-opacity 0.2s ease, stroke-width 0.2s ease;
+    }
+
+    .mm-node {
+      cursor: pointer;
+    }
+
+    .mm-node-box {
+      transition: filter 0.16s ease, stroke-width 0.16s ease;
+    }
+
+    .mm-node:hover .mm-node-box {
+      filter: drop-shadow(0 5px 14px rgba(38, 30, 24, 0.14));
+    }
+
+    .mm-node-text {
+      font-family: var(--font-sans);
+      pointer-events: none;
+    }
+
+    .mm-toggle {
+      cursor: pointer;
+    }
+
+    .mm-toggle circle {
+      transition: transform 0.15s ease;
+    }
+
+    /* Bottom Floating Zoom Controls */
+    .zoom-controls {
+      position: fixed;
+      bottom: calc(18px + env(safe-area-inset-bottom, 0px));
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      padding: 5px 8px;
+      background: var(--bg-surface);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid var(--border-subtle);
+      border-radius: 999px;
+      box-shadow: var(--shadow-md);
+      z-index: 22;
+    }
+
+    .zoom-label {
+      min-width: 48px;
+      text-align: center;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .zoom-btn {
+      width: 30px;
+      height: 30px;
+      border-radius: 999px;
+      border: none;
+      background: transparent;
+      color: var(--text-primary);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 15px;
+      transition: background 0.14s ease;
+    }
+
+    .zoom-btn:hover {
+      background: var(--bg-elevated);
+    }
+
+    /* Export Dropdown */
+    .dropdown {
+      position: relative;
+    }
+
+    .dropdown-menu {
+      position: absolute;
+      top: calc(100% + 8px);
+      right: 0;
+      min-width: 170px;
+      background: var(--bg-surface-solid);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      box-shadow: var(--shadow-lg);
+      padding: 5px;
+      display: none;
+      z-index: 40;
+    }
+
+    .dropdown-menu.open {
+      display: block;
+    }
+
+    .dropdown-item {
+      width: 100%;
+      padding: 8px 10px;
+      border: none;
+      background: transparent;
+      color: var(--text-primary);
+      font-size: 12.5px;
+      text-align: left;
+      border-radius: 7px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .dropdown-item:hover {
+      background: var(--bg-elevated);
+    }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      bottom: 68px;
+      left: 50%;
+      transform: translateX(-50%) translateY(10px);
+      background: var(--text-primary);
+      color: var(--bg-canvas);
+      padding: 8px 16px;
+      border-radius: 999px;
+      font-size: 12.5px;
+      font-weight: 500;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+      z-index: 50;
+      box-shadow: var(--shadow-md);
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    /* Responsive & iPad Touch Ergonomics */
+    @media (pointer: coarse) {
+      .search-input { font-size: 16px; height: 38px; }
+      .btn { height: 38px; padding: 0 13px; }
+      .btn-icon { width: 38px; }
+      .lang-btn { height: 32px; padding: 0 12px; font-size: 13px; }
+      .cat-chip { height: 36px; padding: 0 13px; font-size: 13px; }
+      .outline-drink { padding: 10px 10px; font-size: 13.5px; }
+      .outline-cat-title { padding: 10px 10px; font-size: 13.5px; }
+      .step-item { padding: 10px 8px; }
+      .step-check { width: 22px; height: 22px; font-size: 13px; }
+      .zoom-btn { width: 38px; height: 38px; font-size: 17px; }
+    }
+
+    @media (max-width: 960px) {
+      .brand-text span, .hide-sm { display: none; }
+      .search-wrap { width: 250px; }
+      .sidebar { width: 290px; }
+    }
+
+    @media (max-width: 640px) {
+      .topbar { padding: 0 8px; gap: 6px; }
+      .brand-text { display: none; }
+      .search-wrap { width: 145px; }
+      .btn { padding: 0 8px; font-size: 12px; }
+      .sidebar { width: calc(100vw - 28px); }
+      .recipe-drawer { width: calc(100vw - 28px); }
+    }
+  </style>
+</head>
+<body>
+  <!-- Device Authorization Lock Screen -->
+  <div class="auth-gate" id="auth-gate">
+    <div class="auth-card">
+      <div class="auth-logo">🧋</div>
+      <h2 id="auth-title">设备未授权 · Device Locked</h2>
+      <p class="auth-desc" id="auth-desc">
+        请将下方设备识别码发送给管理员获取专属授权码。<br />
+        Send this Device ID to the admin to get your activation code.
+      </p>
+      <div class="auth-id-box">
+        <span class="auth-id-code" id="auth-device-id">MT-....-....</span>
+        <button class="btn" id="btn-copy-id" type="button">复制 / Copy</button>
+      </div>
+      <input type="text" id="auth-token-input" class="auth-input" placeholder="输入专属授权码 / Paste activation code" autocomplete="off" autocapitalize="off" spellcheck="false" />
+      <button class="auth-submit" id="btn-auth-unlock" type="button">验证并解锁 · Unlock</button>
+      <div class="auth-error" id="auth-error"></div>
+    </div>
+  </div>
+
+  <div class="app-shell">
+    <!-- Topbar -->
+    <header class="topbar">
+      <div class="topbar-left">
+        <button class="btn btn-icon" id="btn-sidebar" title="切换左侧目录">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="9" y1="3" x2="9" y2="21"/></svg>
+        </button>
+        <div class="brand">
+          <div class="brand-icon">🧋</div>
+          <div class="brand-text">
+            <h1 id="brand-title">奶茶树</h1>
+            <span id="stats-subtitle">8 大品类 · 82 款饮品</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="topbar-center">
+        <div class="search-wrap">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+          <input type="text" id="search-input" class="search-input" placeholder="搜饮品、配料、700ml..." autocomplete="off" />
+          <button class="search-clear" id="search-clear" title="清除搜索">×</button>
+        </div>
+
+        <div class="divider-v hide-sm"></div>
+
+        <button class="btn active hide-sm" id="btn-level-1" title="仅展开 8 大品类">大类总览</button>
+        <button class="btn hide-sm" id="btn-level-2" title="展开到 82 款饮品">全部饮品</button>
+        <button class="btn hide-sm" id="btn-level-all" title="展开全部配方与步骤">展开配方</button>
+      </div>
+
+      <div class="topbar-right">
+        <div class="lang-switch" role="group" aria-label="Language switch">
+          <button class="lang-btn active" id="btn-lang-zh" type="button">中文</button>
+          <button class="lang-btn" id="btn-lang-en" type="button">English</button>
+        </div>
+
+        <button class="btn btn-icon" id="btn-theme" title="切换浅色 / 暗夜主题">🌙</button>
+      </div>
+    </header>
+
+    <!-- Category Filter Chips -->
+    <div class="filter-bar" id="filter-bar"></div>
+
+    <!-- Left Outline / Search Sidebar -->
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-header">
+        <span id="sidebar-title">饮品目录 (82)</span>
+        <span id="sidebar-hint" style="font-size:11px;color:var(--text-muted);font-weight:400;">点击直达节点</span>
+      </div>
+      <div class="sidebar-body" id="sidebar-body"></div>
+    </aside>
+
+    <!-- Main Interactive SVG Mind Map -->
+    <main class="canvas-viewport" id="viewport">
+      <svg id="mindmap-svg" xmlns="http://www.w3.org/2000/svg">
+        <g id="mm-stage">
+          <g id="mm-links"></g>
+          <g id="mm-nodes"></g>
+        </g>
+      </svg>
+    </main>
+
+    <!-- Right Recipe Card Drawer -->
+    <aside class="recipe-drawer closed" id="recipe-drawer">
+      <div class="drawer-header">
+        <div>
+          <div class="drawer-cat-tag" id="drawer-cat-tag">品类</div>
+          <div class="drawer-title" id="drawer-title">饮品名称</div>
+        </div>
+        <button class="btn btn-icon" id="btn-close-drawer" title="关闭配方卡">✕</button>
+      </div>
+      <div class="drawer-body" id="drawer-body"></div>
+    </aside>
+
+    <!-- Floating Bottom Zoom Controls -->
+    <div class="zoom-controls">
+      <button class="zoom-btn" id="btn-zoom-out" title="缩小 (-)">−</button>
+      <span class="zoom-label" id="zoom-label">100%</span>
+      <button class="zoom-btn" id="btn-zoom-in" title="放大 (+)">+</button>
+      <div class="divider-v" style="height:16px;"></div>
+      <button class="zoom-btn" id="btn-fit" title="适配画布 (0)" style="width:auto;padding:0 10px;font-size:12px;font-weight:500;">适配居中</button>
+    </div>
+
+    <div class="toast" id="toast"></div>
+  </div>
+
+  <script src="./milk-tea-data.enc.js"></script>
+  <script>
+    (() => {
+      'use strict';
+
+      // --- Device-bound AES-256-GCM Authorization Gate ---
+      const ENC_PAYLOAD = window.MILK_TEA_ENC;
+      const DEVICE_KEY_STORAGE = 'mt_device_id_v1';
+      const AUTH_TOKEN_STORAGE = 'mt_auth_token_v1';
+
+      function getOrCreateDeviceId() {
+        let id = localStorage.getItem(DEVICE_KEY_STORAGE);
+        if (!id || !/^MT-[A-Z0-9]{4}-[A-Z0-9]{4}$/.test(id)) {
+          const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+          const bytes = new Uint8Array(8);
+          crypto.getRandomValues(bytes);
+          const part = (start) => Array.from(bytes.slice(start, start + 4), b => chars[b % chars.length]).join('');
+          id = `MT-${part(0)}-${part(4)}`;
+          localStorage.setItem(DEVICE_KEY_STORAGE, id);
+        }
+        return id;
+      }
+
+      function b64ToBytes(b64) {
+        const std = b64.replace(/-/g, '+').replace(/_/g, '/');
+        const pad = std.length % 4 ? '='.repeat(4 - (std.length % 4)) : '';
+        const bin = atob(std + pad);
+        const out = new Uint8Array(bin.length);
+        for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+        return out;
+      }
+
+      async function decryptWithToken(deviceId, tokenStr) {
+        if (!ENC_PAYLOAD) throw new Error('Missing encrypted payload');
+        if ((ENC_PAYLOAD.revoked || []).includes(deviceId)) {
+          localStorage.removeItem(AUTH_TOKEN_STORAGE);
+          throw new Error('REVOKED');
+        }
+        const tokenBytes = b64ToBytes(tokenStr.trim());
+        if (tokenBytes.length < 40) throw new Error('INVALID_TOKEN');
+        const wrapIv = tokenBytes.slice(0, 12);
+        const wrappedKey = tokenBytes.slice(12);
+
+        const enc = new TextEncoder();
+        const keyMaterial = await crypto.subtle.importKey(
+          'raw',
+          enc.encode(deviceId),
+          'PBKDF2',
+          false,
+          ['deriveKey']
+        );
+        const wrapKey = await crypto.subtle.deriveKey(
+          { name: 'PBKDF2', salt: enc.encode(ENC_PAYLOAD.salt), iterations: 100000, hash: 'SHA-256' },
+          keyMaterial,
+          { name: 'AES-GCM', length: 256 },
+          false,
+          ['decrypt']
+        );
+        const masterKeyRaw = await crypto.subtle.decrypt(
+          { name: 'AES-GCM', iv: wrapIv },
+          wrapKey,
+          wrappedKey
+        );
+        const masterKey = await crypto.subtle.importKey(
+          'raw',
+          masterKeyRaw,
+          { name: 'AES-GCM' },
+          false,
+          ['decrypt']
+        );
+        const plainBuf = await crypto.subtle.decrypt(
+          { name: 'AES-GCM', iv: b64ToBytes(ENC_PAYLOAD.iv) },
+          masterKey,
+          b64ToBytes(ENC_PAYLOAD.ct)
+        );
+        return JSON.parse(new TextDecoder().decode(plainBuf));
+      }
+
+      async function bootAuth() {
+        const deviceId = getOrCreateDeviceId();
+        const gateEl = document.getElementById('auth-gate');
+        const idEl = document.getElementById('auth-device-id');
+        const inputEl = document.getElementById('auth-token-input');
+        const errEl = document.getElementById('auth-error');
+        const copyBtn = document.getElementById('btn-copy-id');
+        const unlockBtn = document.getElementById('btn-auth-unlock');
+
+        idEl.textContent = deviceId;
+
+        copyBtn.addEventListener('click', () => {
+          navigator.clipboard?.writeText(deviceId).catch(() => {});
+          copyBtn.textContent = '已复制 ✓';
+          setTimeout(() => { copyBtn.textContent = '复制 / Copy'; }, 1600);
+        });
+
+        async function tryUnlock(token, silent = false) {
+          if (!token) return false;
+          try {
+            const data = await decryptWithToken(deviceId, token);
+            localStorage.setItem(AUTH_TOKEN_STORAGE, token.trim());
+            gateEl.classList.add('hidden');
+            startApp(data);
+            return true;
+          } catch (e) {
+            if (!silent) {
+              if (e && e.message === 'REVOKED') {
+                errEl.textContent = '此设备授权已被管理员吊销 / Device authorization revoked.';
+              } else {
+                errEl.textContent = '授权码无效或与本设备不匹配 / Invalid activation code for this device.';
+              }
+            } else if (e && e.message === 'REVOKED') {
+              errEl.textContent = '此设备授权已被管理员吊销 / Device authorization revoked.';
+            }
+            return false;
+          }
+        }
+
+        // Check URL param ?auth=... or saved token in localStorage
+        const params = new URLSearchParams(location.search);
+        const urlToken = params.get('auth');
+        if (urlToken) {
+          history.replaceState({}, '', location.pathname);
+          if (await tryUnlock(urlToken, false)) return;
+        }
+        const savedToken = localStorage.getItem(AUTH_TOKEN_STORAGE);
+        if (savedToken && await tryUnlock(savedToken, true)) return;
+
+        unlockBtn.addEventListener('click', () => {
+          errEl.textContent = '';
+          tryUnlock(inputEl.value, false);
+        });
+        inputEl.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter') {
+            errEl.textContent = '';
+            tryUnlock(inputEl.value, false);
+          }
+        });
+      }
+
+      function startApp(RAW_DATA) {
+
+      // 8 Category Palette (warm, appetizing tea-house colors)
+      const PALETTE = [
+        { main: '#A0522D', soft: '#FBF1EB', darkSoft: '#352219' }, // Dirteas
+        { main: '#3D7A5A', soft: '#ECF6F0', darkSoft: '#192E23' }, // Brewed Tea
+        { main: '#D96B27', soft: '#FEF2E9', darkSoft: '#382315' }, // Fruity
+        { main: '#B57B3A', soft: '#FBF4EA', darkSoft: '#332617' }, // Milk teas
+        { main: '#4E8A3E', soft: '#EFF7EC', darkSoft: '#1E2E19' }, // Matcha
+        { main: '#C24B6B', soft: '#FCEEF2', darkSoft: '#361B23' }, // Yogurtea
+        { main: '#2B7BB9', soft: '#ECF5FC', darkSoft: '#172938' }, // Fruit Sparkling
+        { main: '#8B4FA8', soft: '#F6EFFA', darkSoft: '#2C1D35' }, // Fruit Smoothie
+      ];
+
+      // UI Dictionary (100% pure Chinese or pure English)
+      const I18N = {
+        zh: {
+          docTitle: '奶茶树 — 交互式思维导图',
+          brandTitle: '奶茶树',
+          subtitle: (cats, drinks) => `${cats} 大品类 · ${drinks} 款饮品`,
+          searchPlaceholder: '搜饮品、配料、700ml...',
+          clearSearch: '清除搜索',
+          level1: '大类总览',
+          level1Tip: '仅展开 8 大品类',
+          level2: '全部饮品',
+          level2Tip: '展开到 82 款饮品',
+          levelAll: '展开配方',
+          levelAllTip: '展开全部配方与步骤',
+          langBtn: '🌐 English',
+          langTip: '切换为纯英文界面',
+          exportBtn: '导出',
+          exportTip: '导出思维导图',
+          expSvg: '🖼️ 导出 SVG 矢量图',
+          expMd: '📝 导出 Markdown 大纲',
+          expJson: '📦 导出 JSON 数据',
+          themeTip: '切换浅色 / 暗夜主题',
+          sidebarTip: '切换左侧目录',
+          sidebarMenu: (n) => `饮品目录 (${n})`,
+          sidebarSearch: (n) => `搜索结果 (${n})`,
+          sidebarHint: '点击直达节点',
+          noMatch: '没有找到匹配的饮品或配料',
+          allCategories: '全部品类',
+          rootLabel: '奶茶树',
+          recipeFallback: '饮品配方',
+          noSteps: '此饮品暂无详细步骤。',
+          noSubSteps: '（无子步骤）',
+          stepCount: (n) => `${n} 步`,
+          closeDrawer: '关闭配方卡',
+          zoomIn: '放大 (+)',
+          zoomOut: '缩小 (-)',
+          fitView: '适配居中',
+          fitTip: '适配画布 (0)',
+          toastExpanded: '已展开全部配方与步骤',
+          toastSvg: '已导出 SVG 矢量思维导图',
+          toastMd: '已导出 Markdown 大纲',
+          toastJson: '已导出 JSON 数据',
+          toastLang: '已切换为中文界面',
+        },
+        en: {
+          docTitle: 'Milk Tea Tree — Interactive Mind Map',
+          brandTitle: 'Milk Tea Tree',
+          subtitle: (cats, drinks) => `${cats} Categories · ${drinks} Drinks`,
+          searchPlaceholder: 'Search drinks, ingredients, 700ml...',
+          clearSearch: 'Clear search',
+          level1: 'Overview',
+          level1Tip: 'Show 8 main categories only',
+          level2: 'All Drinks',
+          level2Tip: 'Expand all 82 drinks',
+          levelAll: 'Full Recipes',
+          levelAllTip: 'Expand all recipes and steps',
+          langBtn: '🌐 中文',
+          langTip: 'Switch to Chinese',
+          exportBtn: 'Export',
+          exportTip: 'Export mind map',
+          expSvg: '🖼️ Export SVG Vector',
+          expMd: '📝 Export Markdown',
+          expJson: '📦 Export JSON Data',
+          themeTip: 'Toggle light / dark theme',
+          sidebarTip: 'Toggle menu sidebar',
+          sidebarMenu: (n) => `Drink Menu (${n})`,
+          sidebarSearch: (n) => `Search Results (${n})`,
+          sidebarHint: 'Tap to jump',
+          noMatch: 'No matching drinks or ingredients',
+          allCategories: 'All',
+          rootLabel: 'Milk Tea Tree',
+          recipeFallback: 'Drink Recipe',
+          noSteps: 'No recipe steps recorded for this drink.',
+          noSubSteps: '(No steps)',
+          stepCount: (n) => `${n} ${n === 1 ? 'step' : 'steps'}`,
+          closeDrawer: 'Close recipe card',
+          zoomIn: 'Zoom in (+)',
+          zoomOut: 'Zoom out (-)',
+          fitView: 'Fit View',
+          fitTip: 'Fit to screen (0)',
+          toastExpanded: 'Expanded all recipes & steps',
+          toastSvg: 'Exported SVG mind map',
+          toastMd: 'Exported Markdown outline',
+          toastJson: 'Exported JSON data',
+          toastLang: 'Switched to English',
+        },
+      };
+
+      const DRINK_ZH_FALLBACK = {
+        'just mango tea': '纯芒果茶',
+        'jasmine matcha': '茉莉抹茶',
+        'biscoff matcha': '焦糖饼干抹茶',
+      };
+
+      // App State
+      const state = {
+        theme: localStorage.getItem('mt_theme') || 'light',
+        lang: localStorage.getItem('mt_lang') || 'zh', // 'zh' | 'en'
+        activeCategoryId: null, // null = show all
+        selectedNodeId: null,
+        searchQuery: '',
+        matchedIds: new Set(),
+        expanded: new Set(), // node IDs whose children are expanded
+        sidebarExpandedCats: new Set(), // category IDs expanded in left sidebar (default all collapsed)
+        sidebarOpen: window.innerWidth > 900,
+        tx: 120,
+        ty: 300,
+        scale: 0.85,
+        nodeIndex: new Map(), // id -> enriched node
+        parentMap: new Map(), // id -> parentId
+        categoryOf: new Map(), // id -> { index, id, node, color }
+      };
+
+      function t(key, ...args) {
+        const val = I18N[state.lang][key];
+        return typeof val === 'function' ? val(...args) : val;
+      }
+
+      // Helper: detect if a leaf node is an English translation of its Chinese parent
+      function isLikelyEnglishTranslation(node, parent) {
+        if (!parent || node.children?.length) return false;
+        const s = (node.title || '').trim();
+        if (!s) return false;
+        const hasCJK = /[\u4e00-\u9fff]/.test(s);
+        const hasLatin = /[a-zA-Z]{2,}/.test(s);
+        const parentHasCJK = /[\u4e00-\u9fff]/.test(parent.title || '');
+        return !hasCJK && hasLatin && parentHasCJK;
+      }
+
+      function titleCaseFirst(s) {
+        if (!s) return s;
+        return s.charAt(0).toUpperCase() + s.slice(1);
+      }
+
+      // Split mixed ZH/EN strings cleanly depending on node depth
+      function computeLocalizedLabels(node) {
+        const raw = (node.title || '').trim();
+        const d = node._depth;
+
+        if (d === 0) {
+          return { zh: '奶茶树', en: 'Milk Tea Tree' };
+        }
+
+        if (d === 1) {
+          // e.g. "Dirteas（脏脏茶）" -> zh: "脏脏茶", en: "Dirteas"
+          const m = raw.match(/^([^（(]+)[（(]([^）)]+)[）)]$/);
+          if (m) {
+            return { zh: m[2].trim(), en: titleCaseFirst(m[1].trim()) };
+          }
+          return { zh: raw, en: titleCaseFirst(raw) };
+        }
+
+        if (d === 2) {
+          // Drink name: in ZH mode keep bilingual (EN + ZH) so staff can match POS orders;
+          // in EN mode show clean English only.
+          const flat = raw.replace(/\n+/g, ' ').replace(/\s+/g, ' ').trim();
+          const low = flat.toLowerCase();
+          if (DRINK_ZH_FALLBACK[low]) {
+            const enClean = titleCaseFirst(flat);
+            return { zh: `${enClean} ${DRINK_ZH_FALLBACK[low]}`, en: enClean };
+          }
+          const firstCjk = flat.search(/[\u4e00-\u9fff]/);
+          if (firstCjk > 0) {
+            const enPart = titleCaseFirst(flat.slice(0, firstCjk).trim().replace(/[-–—/·]+$/, '').trim());
+            const zhPart = flat.slice(firstCjk).trim();
+            return {
+              zh: `${enPart} ${zhPart}`,
+              en: enPart || flat,
+            };
+          }
+          const enOnly = flat.replace(/[\u4e00-\u9fff（）()，。、]+/g, ' ').replace(/\s+/g, ' ').trim();
+          return {
+            zh: flat,
+            en: titleCaseFirst(enOnly || flat),
+          };
+        }
+
+        // Depth 3 (vessel / hot-cold version) or sub-vessel container
+        const lines = raw.split('\n').map(l => l.trim()).filter(Boolean);
+        if (lines.length >= 2) {
+          const zhLines = lines.filter(l => /[\u4e00-\u9fff]/.test(l));
+          const enLines = lines.filter(l => !/[\u4e00-\u9fff]/.test(l) && /[a-zA-Z]{2,}/.test(l));
+          if (zhLines.length && enLines.length) {
+            return { zh: zhLines.join(' '), en: titleCaseFirst(enLines.join(' ')) };
+          }
+        }
+
+        // Single line mixed vessel like "冷饮做法 cold version" or "700ml 雪克杯 700ml shake cup"
+        if (d === 3 || (node.children || []).some(c => !c._isEnTrans)) {
+          const mMix = raw.match(/^([\d\w\s]*[\u4e00-\u9fff][^a-zA-Z]*)\s+([a-zA-Z0-9].*[a-zA-Z].*)$/);
+          if (mMix) {
+            return { zh: mMix[1].trim(), en: titleCaseFirst(mMix[2].trim()) };
+          }
+        }
+
+        // Step node (depth >= 4): promote its English child to EN label!
+        const enChild = (node.children || []).find(c => c._isEnTrans);
+        if (enChild) {
+          return {
+            zh: raw,
+            en: (enChild.title || '').replace(/\n+/g, ' ').trim(),
+          };
+        }
+
+        return { zh: raw, en: raw };
+      }
+
+      function getDisplayTitle(node) {
+        if (!node) return '';
+        return state.lang === 'en' ? (node._en || node.title) : (node._zh || node.title);
+      }
+
+      // Build indexes (two passes so _isEnTrans is known before computing labels)
+      function indexTree(node, depth = 0, parentId = null, catInfo = null) {
+        node._depth = depth;
+        state.nodeIndex.set(node.id, node);
+        if (parentId) state.parentMap.set(node.id, parentId);
+        if (catInfo) state.categoryOf.set(node.id, catInfo);
+
+        const parent = parentId ? state.nodeIndex.get(parentId) : null;
+        node._isEnTrans = depth >= 4 && isLikelyEnglishTranslation(node, parent);
+
+        const children = node.children || [];
+        children.forEach((ch, idx) => {
+          const nextCat = depth === 0
+            ? { index: idx, id: ch.id, node: ch, color: PALETTE[idx % PALETTE.length] }
+            : catInfo;
+          indexTree(ch, depth + 1, node.id, nextCat);
+        });
+      }
+
+      function detectCupSize(drinkNode) {
+        const parts = [drinkNode.title || ''];
+        for (const v of (drinkNode.children || [])) {
+          parts.push(v.title || '');
+          for (const s of (v.children || [])) {
+            parts.push(s.title || '');
+          }
+        }
+        const blob = parts.join(' ');
+        if (/1\s*L|一升|1升|1-liter/i.test(blob)) return '1L';
+        if (/700\s*(ml|毫升)/i.test(blob)) return '700ml';
+        if (/500\s*(ml|毫升)/i.test(blob)) return '500ml';
+        return '';
+      }
+
+      function buildLocalizedCache(node) {
+        const labels = computeLocalizedLabels(node);
+        node._zh = labels.zh;
+        node._en = labels.en;
+        if (node._depth === 2) {
+          node._cupSize = detectCupSize(node);
+        }
+        node._searchText = `${node.title} ${node._zh} ${node._en} ${node._cupSize || ''}`.toLowerCase();
+        (node.children || []).forEach(buildLocalizedCache);
+      }
+
+      indexTree(RAW_DATA);
+      buildLocalizedCache(RAW_DATA);
+
+      const catCount = (RAW_DATA.children || []).length;
+      const drinkTotal = (RAW_DATA.children || []).reduce((s, c) => s + (c.children || []).length, 0);
+
+      // Default expand: root + all 8 categories (so 82 drinks are visible)
+      function setExpandLevel(maxDepth) {
+        state.expanded.clear();
+        for (const [id, node] of state.nodeIndex) {
+          if (node._depth < maxDepth && node.children?.length) {
+            state.expanded.add(id);
+          }
+        }
+        updateLevelButtons(maxDepth);
+      }
+
+      function updateLevelButtons(level) {
+        document.getElementById('btn-level-1').classList.toggle('active', level === 1);
+        document.getElementById('btn-level-2').classList.toggle('active', level === 2);
+        document.getElementById('btn-level-all').classList.toggle('active', level >= 6);
+      }
+
+      setExpandLevel(1);
+
+      // DOM Refs
+      const viewport = document.getElementById('viewport');
+      const svgEl = document.getElementById('mindmap-svg');
+      const stageEl = document.getElementById('mm-stage');
+      const linksEl = document.getElementById('mm-links');
+      const nodesEl = document.getElementById('mm-nodes');
+      const sidebarEl = document.getElementById('sidebar');
+      const sidebarBody = document.getElementById('sidebar-body');
+      const sidebarTitle = document.getElementById('sidebar-title');
+      const filterBar = document.getElementById('filter-bar');
+      const searchInput = document.getElementById('search-input');
+      const searchClear = document.getElementById('search-clear');
+      const zoomLabel = document.getElementById('zoom-label');
+      const drawerEl = document.getElementById('recipe-drawer');
+      const drawerCatTag = document.getElementById('drawer-cat-tag');
+      const drawerTitle = document.getElementById('drawer-title');
+      const drawerBody = document.getElementById('drawer-body');
+      const toastEl = document.getElementById('toast');
+
+      // Toast helper
+      let toastTimer = null;
+      function showToast(msg) {
+        toastEl.textContent = msg;
+        toastEl.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => toastEl.classList.remove('show'), 2200);
+      }
+
+      // Theme init
+      function applyTheme() {
+        document.documentElement.setAttribute('data-theme', state.theme);
+        document.getElementById('btn-theme').textContent = state.theme === 'dark' ? '☀️' : '🌙';
+      }
+      applyTheme();
+
+      if (!state.sidebarOpen) sidebarEl.classList.add('collapsed');
+
+      // Text measurement & wrapping for SVG nodes
+      const measureCanvas = document.createElement('canvas');
+      const measureCtx = measureCanvas.getContext('2d');
+
+      function wrapText(text, maxWidth, fontSize, fontWeight = '500') {
+        measureCtx.font = `${fontWeight} ${fontSize}px -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif`;
+        const paragraphs = String(text || '').split('\n');
+        const lines = [];
+        let maxLineW = 0;
+
+        for (const para of paragraphs) {
+          if (!para) continue;
+          let current = '';
+          for (let i = 0; i < para.length; i++) {
+            const ch = para[i];
+            const test = current + ch;
+            const w = measureCtx.measureText(test).width;
+            if (w > maxWidth && current.length > 0) {
+              // Prefer breaking at space for English
+              const lastSpace = current.lastIndexOf(' ');
+              if (lastSpace > current.length * 0.45 && /[a-zA-Z]/.test(ch)) {
+                const head = current.slice(0, lastSpace);
+                lines.push(head);
+                maxLineW = Math.max(maxLineW, measureCtx.measureText(head).width);
+                current = current.slice(lastSpace + 1) + ch;
+              } else {
+                lines.push(current);
+                maxLineW = Math.max(maxLineW, measureCtx.measureText(current).width);
+                current = ch;
+              }
+            } else {
+              current = test;
+            }
+          }
+          if (current) {
+            lines.push(current);
+            maxLineW = Math.max(maxLineW, measureCtx.measureText(current).width);
+          }
+        }
+        return { lines: lines.length ? lines : [''], width: Math.ceil(maxLineW) };
+      }
+
+      // Filter visible children: always hide redundant English translation leaf nodes
+      // because English text is rendered directly on the step node in EN mode!
+      function getVisibleChildren(node) {
+        let ch = (node.children || []).filter(c => !c._isEnTrans);
+        if (node._depth === 0 && state.activeCategoryId) {
+          ch = ch.filter(c => c.id === state.activeCategoryId);
+        }
+        return ch;
+      }
+
+      // Compute Mind Map Tree Layout (horizontal left-to-right tidy tree)
+      const H_GAP = 56;
+      const V_GAP = 12;
+
+      function computeLayout() {
+        const layoutNodes = [];
+        const layoutLinks = [];
+
+        function measureNode(node) {
+          const d = node._depth;
+          const fontSize = d === 0 ? 17 : d === 1 ? 14.5 : d === 2 ? 13 : 12;
+          const fontWeight = d <= 1 ? '700' : d === 2 ? '600' : '400';
+          const maxTextW = d === 0 ? 220 : d === 1 ? 210 : d === 2 ? 250 : 270;
+          const padX = d === 0 ? 20 : d === 1 ? 16 : 13;
+          const padY = d === 0 ? 13 : d === 1 ? 10 : 8;
+          const lineHeight = Math.round(fontSize * 1.42);
+
+          const { lines, width } = wrapText(getDisplayTitle(node), maxTextW, fontSize, fontWeight);
+          const boxW = Math.max(68, width + padX * 2);
+          const boxH = Math.max(32, lines.length * lineHeight + padY * 2);
+
+          const allVisibleKids = getVisibleChildren(node);
+          const isExpanded = state.expanded.has(node.id) && allVisibleKids.length > 0;
+          const kids = isExpanded ? allVisibleKids.map(measureNode) : [];
+
+          let subtreeH = boxH;
+          if (kids.length > 0) {
+            const kidsH = kids.reduce((sum, k) => sum + k.subtreeH, 0) + V_GAP * (kids.length - 1);
+            subtreeH = Math.max(boxH, kidsH);
+          }
+
+          return {
+            node,
+            lines,
+            fontSize,
+            fontWeight,
+            lineHeight,
+            padX,
+            padY,
+            w: boxW,
+            h: boxH,
+            subtreeH,
+            totalChildrenCount: allVisibleKids.length,
+            isExpanded,
+            kids,
+            x: 0,
+            y: 0,
+          };
+        }
+
+        function assignCoords(item, x, topY) {
+          item.x = x;
+          item.y = topY + item.subtreeH / 2 - item.h / 2;
+          layoutNodes.push(item);
+
+          if (item.kids.length > 0) {
+            const totalKidsH = item.kids.reduce((s, k) => s + k.subtreeH, 0) + V_GAP * (item.kids.length - 1);
+            let curY = topY + (item.subtreeH - totalKidsH) / 2;
+            const childX = x + item.w + H_GAP;
+
+            for (const kid of item.kids) {
+              assignCoords(kid, childX, curY);
+              layoutLinks.push({ parent: item, child: kid });
+              curY += kid.subtreeH + V_GAP;
+            }
+          }
+        }
+
+        const rootItem = measureNode(RAW_DATA);
+        assignCoords(rootItem, 0, 0);
+        return { rootItem, layoutNodes, layoutLinks };
+      }
+
+      let currentLayout = null;
+      const SVG_NS = 'http://www.w3.org/2000/svg';
+
+      function createSvgEl(tag, attrs = {}) {
+        const el = document.createElementNS(SVG_NS, tag);
+        for (const [k, v] of Object.entries(attrs)) {
+          el.setAttribute(k, v);
+        }
+        return el;
+      }
+
+      function renderMindMap() {
+        currentLayout = computeLayout();
+        const isDark = state.theme === 'dark';
+
+        linksEl.innerHTML = '';
+        nodesEl.innerHTML = '';
+
+        const linkFrag = document.createDocumentFragment();
+        const nodeFrag = document.createDocumentFragment();
+
+        // Render curved Bezier links
+        for (const { parent, child } of currentLayout.layoutLinks) {
+          const cat = state.categoryOf.get(child.node.id);
+          const color = cat ? cat.color.main : '#b57b3a';
+          const x1 = parent.x + parent.w + (parent.totalChildrenCount > 0 ? 12 : 0);
+          const y1 = parent.y + parent.h / 2;
+          const x2 = child.x;
+          const y2 = child.y + child.h / 2;
+          const midX = (x1 + x2) / 2;
+
+          const d = `M ${x1} ${y1} C ${midX} ${y1}, ${midX} ${y2}, ${x2} ${y2}`;
+          const isHighlighted = state.matchedIds.has(child.node.id) || state.selectedNodeId === child.node.id;
+
+          const path = createSvgEl('path', {
+            class: 'mm-link',
+            d,
+            stroke: color,
+            'stroke-width': child.node._depth === 1 ? 2.6 : child.node._depth === 2 ? 1.8 : 1.4,
+            'stroke-opacity': isHighlighted ? 0.95 : (isDark ? 0.55 : 0.45),
+          });
+          linkFrag.appendChild(path);
+        }
+
+        // Render nodes
+        for (const item of currentLayout.layoutNodes) {
+          const n = item.node;
+          const d = n._depth;
+          const cat = state.categoryOf.get(n.id);
+          const color = cat ? cat.color.main : '#b57b3a';
+          const softBg = cat ? (isDark ? cat.color.darkSoft : cat.color.soft) : (isDark ? '#28221d' : '#f3ede4');
+
+          const isSelected = state.selectedNodeId === n.id;
+          const isMatched = state.matchedIds.has(n.id);
+
+          const g = createSvgEl('g', {
+            class: 'mm-node',
+            transform: `translate(${item.x}, ${item.y})`,
+            'data-id': n.id,
+          });
+
+          // Determine fill & stroke
+          let fill = isDark ? '#231e1a' : '#ffffff';
+          let stroke = isDark ? 'rgba(235,215,190,0.16)' : 'rgba(92,72,48,0.16)';
+          let strokeWidth = 1.2;
+          let textColor = isDark ? '#f5efe7' : '#261e18';
+
+          if (d === 0) {
+            fill = isDark ? '#d89b52' : '#261e18';
+            stroke = 'none';
+            textColor = isDark ? '#18130f' : '#faf7f2';
+          } else if (d === 1) {
+            fill = color;
+            stroke = 'none';
+            textColor = '#ffffff';
+          } else if (d === 2) {
+            fill = isDark ? '#241f1b' : '#ffffff';
+            stroke = color;
+            strokeWidth = isSelected ? 2.5 : 1.5;
+          } else if (d === 3) {
+            fill = softBg;
+            stroke = color;
+            strokeWidth = 1;
+          } else if (n._isEnTrans) {
+            fill = isDark ? '#1d1916' : '#faf7f2';
+            textColor = isDark ? '#a89a8c' : '#6e6052';
+          }
+
+          if (isMatched) {
+            fill = isDark ? '#54350d' : '#fff3c4';
+            stroke = '#d97706';
+            strokeWidth = 2.2;
+            textColor = isDark ? '#fff7e0' : '#261e18';
+          } else if (isSelected && d > 0) {
+            stroke = color;
+            strokeWidth = 2.8;
+          }
+
+          const rx = d === 0 ? 14 : d === 1 ? 11 : 9;
+          const rect = createSvgEl('rect', {
+            class: 'mm-node-box',
+            x: 0,
+            y: 0,
+            width: item.w,
+            height: item.h,
+            rx,
+            ry: rx,
+            fill,
+            stroke,
+            'stroke-width': strokeWidth,
+          });
+          g.appendChild(rect);
+
+          // Subtle left accent bar for depth 2 drinks
+          if (d === 2 && !isMatched) {
+            const bar = createSvgEl('rect', {
+              x: 0,
+              y: 4,
+              width: 4,
+              height: item.h - 8,
+              rx: 2,
+              fill: color,
+            });
+            g.appendChild(bar);
+          }
+
+          // Text lines
+          const textEl = createSvgEl('text', {
+            class: 'mm-node-text',
+            x: item.padX + (d === 2 ? 2 : 0),
+            y: item.padY + item.fontSize * 0.88,
+            fill: textColor,
+            'font-size': item.fontSize,
+            'font-weight': item.fontWeight,
+          });
+
+          item.lines.forEach((line, idx) => {
+            const tspan = createSvgEl('tspan', {
+              x: item.padX + (d === 2 ? 2 : 0),
+              dy: idx === 0 ? 0 : item.lineHeight,
+            });
+            tspan.textContent = line;
+            textEl.appendChild(tspan);
+          });
+          g.appendChild(textEl);
+
+          // Node click behavior
+          g.addEventListener('click', (e) => {
+            e.stopPropagation();
+            handleNodeClick(n);
+          });
+
+          // Expand / Collapse badge button
+          if (item.totalChildrenCount > 0) {
+            const toggleG = createSvgEl('g', {
+              class: 'mm-toggle',
+              transform: `translate(${item.w + 11}, ${item.h / 2})`,
+            });
+            const hitArea = createSvgEl('circle', {
+              r: 20,
+              fill: 'transparent',
+            });
+            const circle = createSvgEl('circle', {
+              r: 10,
+              fill: item.isExpanded ? (isDark ? '#2a241f' : '#ffffff') : color,
+              stroke: color,
+              'stroke-width': 1.6,
+            });
+            const label = createSvgEl('text', {
+              'text-anchor': 'middle',
+              'dominant-baseline': 'central',
+              'font-size': item.isExpanded ? '13' : '10',
+              'font-weight': '700',
+              fill: item.isExpanded ? color : '#ffffff',
+              'pointer-events': 'none',
+            });
+            label.textContent = item.isExpanded ? '−' : String(item.totalChildrenCount);
+
+            toggleG.appendChild(hitArea);
+            toggleG.appendChild(circle);
+            toggleG.appendChild(label);
+            toggleG.addEventListener('click', (e) => {
+              e.stopPropagation();
+              toggleNodeExpand(n.id);
+            });
+            g.appendChild(toggleG);
+          }
+
+          nodeFrag.appendChild(g);
+        }
+
+        linksEl.appendChild(linkFrag);
+        nodesEl.appendChild(nodeFrag);
+        applyTransform();
+      }
+
+      function toggleNodeExpand(id) {
+        if (state.expanded.has(id)) {
+          state.expanded.delete(id);
+        } else {
+          state.expanded.add(id);
+        }
+        updateLevelButtons(0);
+        renderMindMap();
+      }
+
+      // Find ancestor drink (depth 2) for any node
+      function getDrinkAncestor(node) {
+        let cur = node;
+        while (cur && cur._depth > 2) {
+          cur = state.nodeIndex.get(state.parentMap.get(cur.id));
+        }
+        return cur && cur._depth === 2 ? cur : null;
+      }
+
+      function handleNodeClick(node) {
+        state.selectedNodeId = node.id;
+
+        if (node._depth === 1) {
+          // Category node: toggle expand
+          toggleNodeExpand(node.id);
+          return;
+        }
+
+        if (node._depth >= 2) {
+          // Expand this drink's full recipe branch on mind map if collapsed
+          const drink = getDrinkAncestor(node);
+          if (drink) {
+            expandSubtree(drink, 6);
+            openRecipeDrawer(drink);
+            highlightSidebarDrink(drink.id);
+          }
+          renderMindMap();
+        }
+      }
+
+      function expandSubtree(node, maxDepth = 6) {
+        if (node._depth < maxDepth && node.children?.length) {
+          state.expanded.add(node.id);
+          node.children.forEach(c => expandSubtree(c, maxDepth));
+        }
+      }
+
+      function expandPathTo(id) {
+        let curId = state.parentMap.get(id);
+        while (curId) {
+          state.expanded.add(curId);
+          curId = state.parentMap.get(curId);
+        }
+      }
+
+      // Transform & Camera Controls
+      function applyTransform() {
+        stageEl.setAttribute('transform', `translate(${state.tx}, ${state.ty}) scale(${state.scale})`);
+        zoomLabel.textContent = `${Math.round(state.scale * 100)}%`;
+      }
+
+      function animateCameraTo(targetTx, targetTy, targetScale, duration = 320) {
+        const startTx = state.tx;
+        const startTy = state.ty;
+        const startScale = state.scale;
+        const startTime = performance.now();
+
+        function step(now) {
+          const t = Math.min(1, (now - startTime) / duration);
+          const ease = 1 - Math.pow(1 - t, 3);
+          state.tx = startTx + (targetTx - startTx) * ease;
+          state.ty = startTy + (targetTy - startTy) * ease;
+          state.scale = startScale + (targetScale - startScale) * ease;
+          applyTransform();
+          if (t < 1) requestAnimationFrame(step);
+        }
+        requestAnimationFrame(step);
+      }
+
+      function fitToView(animate = true) {
+        if (!currentLayout || !currentLayout.layoutNodes.length) return;
+        let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+        for (const n of currentLayout.layoutNodes) {
+          minX = Math.min(minX, n.x);
+          maxX = Math.max(maxX, n.x + n.w + 26);
+          minY = Math.min(minY, n.y);
+          maxY = Math.max(maxY, n.y + n.h);
+        }
+        const rect = viewport.getBoundingClientRect();
+        const padLeft = state.sidebarOpen && window.innerWidth > 900 ? 326 : 36;
+        const padRight = !drawerEl.classList.contains('closed') && window.innerWidth > 900 ? 395 : 36;
+        const padTop = 128;
+        const padBottom = 74;
+
+        const availW = Math.max(200, rect.width - padLeft - padRight);
+        const availH = Math.max(200, rect.height - padTop - padBottom);
+        const contentW = Math.max(100, maxX - minX);
+        const contentH = Math.max(100, maxY - minY);
+
+        const targetScale = Math.min(1.15, Math.max(0.22, Math.min(availW / contentW, availH / contentH)));
+        const targetTx = padLeft + (availW - contentW * targetScale) / 2 - minX * targetScale;
+        const targetTy = padTop + (availH - contentH * targetScale) / 2 - minY * targetScale;
+
+        if (animate) {
+          animateCameraTo(targetTx, targetTy, targetScale);
+        } else {
+          state.tx = targetTx;
+          state.ty = targetTy;
+          state.scale = targetScale;
+          applyTransform();
+        }
+      }
+
+      function focusNode(nodeId, targetScale = 0.92) {
+        if (!currentLayout) return;
+        const item = currentLayout.layoutNodes.find(n => n.node.id === nodeId);
+        if (!item) return;
+
+        const rect = viewport.getBoundingClientRect();
+        const padLeft = state.sidebarOpen && window.innerWidth > 900 ? 310 : 0;
+        const padRight = !drawerEl.classList.contains('closed') && window.innerWidth > 900 ? 380 : 0;
+        const centerX = padLeft + (rect.width - padLeft - padRight) * 0.36;
+        const centerY = rect.height * 0.52;
+
+        const s = Math.max(0.55, Math.min(1.25, targetScale));
+        const tx = centerX - (item.x + item.w / 2) * s;
+        const ty = centerY - (item.y + item.h / 2) * s;
+        animateCameraTo(tx, ty, s);
+      }
+
+      // Pan & Zoom Interactions (Mouse + iPad/Touch single-finger pan & two-finger pinch zoom)
+      let isDragging = false;
+      let dragStartX = 0, dragStartY = 0;
+      let originTx = 0, originTy = 0;
+      const activePointers = new Map();
+      let pinchStartDist = 0;
+      let pinchStartScale = 1;
+      let pinchCenter = { x: 0, y: 0 };
+
+      function getPinchInfo() {
+        const pts = Array.from(activePointers.values());
+        const dx = pts[1].x - pts[0].x;
+        const dy = pts[1].y - pts[0].y;
+        return {
+          dist: Math.hypot(dx, dy),
+          cx: (pts[0].x + pts[1].x) / 2,
+          cy: (pts[0].y + pts[1].y) / 2,
+        };
+      }
+
+      viewport.addEventListener('pointerdown', (e) => {
+        if (e.target.closest('.mm-node') || e.target.closest('.mm-toggle')) return;
+        activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+        viewport.setPointerCapture(e.pointerId);
+
+        if (activePointers.size === 1) {
+          isDragging = true;
+          dragStartX = e.clientX;
+          dragStartY = e.clientY;
+          originTx = state.tx;
+          originTy = state.ty;
+          viewport.classList.add('dragging');
+        } else if (activePointers.size === 2) {
+          isDragging = false;
+          const info = getPinchInfo();
+          pinchStartDist = Math.max(10, info.dist);
+          pinchStartScale = state.scale;
+          pinchCenter = { x: info.cx, y: info.cy };
+        }
+      });
+
+      viewport.addEventListener('pointermove', (e) => {
+        if (!activePointers.has(e.pointerId)) return;
+        activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+
+        if (activePointers.size === 2) {
+          const rect = viewport.getBoundingClientRect();
+          const info = getPinchInfo();
+          const newScale = Math.min(2.6, Math.max(0.16, pinchStartScale * (info.dist / pinchStartDist)));
+          const mx = info.cx - rect.left;
+          const my = info.cy - rect.top;
+          const ratio = newScale / state.scale;
+          state.tx = mx - (mx - state.tx) * ratio + (info.cx - pinchCenter.x);
+          state.ty = my - (my - state.ty) * ratio + (info.cy - pinchCenter.y);
+          state.scale = newScale;
+          pinchCenter = { x: info.cx, y: info.cy };
+          applyTransform();
+        } else if (isDragging && activePointers.size === 1) {
+          state.tx = originTx + (e.clientX - dragStartX);
+          state.ty = originTy + (e.clientY - dragStartY);
+          applyTransform();
+        }
+      });
+
+      const endPointer = (e) => {
+        activePointers.delete(e.pointerId);
+        if (activePointers.size < 2) {
+          pinchStartDist = 0;
+        }
+        if (activePointers.size === 0) {
+          isDragging = false;
+          viewport.classList.remove('dragging');
+        } else if (activePointers.size === 1) {
+          const remaining = Array.from(activePointers.values())[0];
+          isDragging = true;
+          dragStartX = remaining.x;
+          dragStartY = remaining.y;
+          originTx = state.tx;
+          originTy = state.ty;
+        }
+      };
+
+      viewport.addEventListener('pointerup', endPointer);
+      viewport.addEventListener('pointercancel', endPointer);
+
+      viewport.addEventListener('wheel', (e) => {
+        e.preventDefault();
+        const rect = viewport.getBoundingClientRect();
+        const mx = e.clientX - rect.left;
+        const my = e.clientY - rect.top;
+
+        const factor = e.deltaY < 0 ? 1.12 : 0.89;
+        const newScale = Math.min(2.6, Math.max(0.16, state.scale * factor));
+        const ratio = newScale / state.scale;
+
+        state.tx = mx - (mx - state.tx) * ratio;
+        state.ty = my - (my - state.ty) * ratio;
+        state.scale = newScale;
+        applyTransform();
+      }, { passive: false });
+
+      // Apply UI language to all static controls
+      function applyLanguageUI() {
+        document.documentElement.lang = state.lang === 'en' ? 'en' : 'zh-CN';
+        document.title = t('docTitle');
+        document.getElementById('brand-title').textContent = t('brandTitle');
+        document.getElementById('stats-subtitle').textContent = t('subtitle', catCount, drinkTotal);
+        searchInput.placeholder = t('searchPlaceholder');
+        searchClear.title = t('clearSearch');
+
+        const b1 = document.getElementById('btn-level-1');
+        b1.textContent = t('level1'); b1.title = t('level1Tip');
+        const b2 = document.getElementById('btn-level-2');
+        b2.textContent = t('level2'); b2.title = t('level2Tip');
+        const ball = document.getElementById('btn-level-all');
+        ball.textContent = t('levelAll'); ball.title = t('levelAllTip');
+
+        document.getElementById('btn-lang-zh').classList.toggle('active', state.lang === 'zh');
+        document.getElementById('btn-lang-en').classList.toggle('active', state.lang === 'en');
+
+        document.getElementById('btn-theme').title = t('themeTip');
+        document.getElementById('btn-sidebar').title = t('sidebarTip');
+        document.getElementById('sidebar-hint').textContent = t('sidebarHint');
+        document.getElementById('btn-close-drawer').title = t('closeDrawer');
+        document.getElementById('btn-zoom-in').title = t('zoomIn');
+        document.getElementById('btn-zoom-out').title = t('zoomOut');
+        const bfit = document.getElementById('btn-fit');
+        bfit.textContent = t('fitView'); bfit.title = t('fitTip');
+      }
+
+      // Category Filter Bar
+      function renderFilterBar() {
+        filterBar.innerHTML = '';
+        const allChip = document.createElement('button');
+        allChip.className = 'cat-chip' + (!state.activeCategoryId ? ' active' : '');
+        if (!state.activeCategoryId) allChip.style.background = '#261e18';
+        allChip.innerHTML = `<span>${escapeHtml(t('allCategories'))}</span><span class="cat-count">${drinkTotal}</span>`;
+        allChip.addEventListener('click', () => {
+          state.activeCategoryId = null;
+          renderFilterBar();
+          renderSidebar();
+          renderMindMap();
+          fitToView(true);
+        });
+        filterBar.appendChild(allChip);
+
+        (RAW_DATA.children || []).forEach((cat, idx) => {
+          const color = PALETTE[idx % PALETTE.length].main;
+          const isActive = state.activeCategoryId === cat.id;
+          const chip = document.createElement('button');
+          chip.className = 'cat-chip' + (isActive ? ' active' : '');
+          if (isActive) chip.style.background = color;
+          chip.innerHTML = `<span class="cat-dot" style="background:${color}"></span><span>${escapeHtml(getDisplayTitle(cat))}</span><span class="cat-count">${(cat.children || []).length}</span>`;
+          chip.addEventListener('click', () => {
+            state.activeCategoryId = isActive ? null : cat.id;
+            if (state.activeCategoryId) {
+              state.expanded.add(RAW_DATA.id);
+              state.expanded.add(cat.id);
+              state.sidebarExpandedCats.add(cat.id);
+            }
+            renderFilterBar();
+            renderSidebar();
+            renderMindMap();
+            fitToView(true);
+          });
+          filterBar.appendChild(chip);
+        });
+      }
+
+      // Left Sidebar (Outline or Search Results)
+      function renderSidebar() {
+        const q = state.searchQuery.trim().toLowerCase();
+        sidebarBody.innerHTML = '';
+
+        if (q) {
+          const results = [];
+          for (const [id, node] of state.nodeIndex) {
+            if (node._depth === 0 || node._isEnTrans) continue;
+            if (node._searchText.includes(q)) {
+              results.push(node);
+            }
+          }
+          sidebarTitle.textContent = t('sidebarSearch', results.length);
+          if (!results.length) {
+            sidebarBody.innerHTML = `<div style="padding:24px 12px;text-align:center;color:var(--text-muted);font-size:13px;">${escapeHtml(t('noMatch'))}</div>`;
+            return;
+          }
+          results.slice(0, 120).forEach(node => {
+            const pathParts = [];
+            let pid = state.parentMap.get(node.id);
+            while (pid) {
+              const p = state.nodeIndex.get(pid);
+              if (p && p._depth > 0) pathParts.unshift(getDisplayTitle(p).replace(/\n/g, ' '));
+              pid = state.parentMap.get(pid);
+            }
+            const item = document.createElement('div');
+            item.className = 'search-result-item';
+            item.innerHTML = `
+              <div class="search-result-path">${escapeHtml(pathParts.join(' › ') || t('rootLabel'))}</div>
+              <div class="search-result-text">${highlightQuery(getDisplayTitle(node).replace(/\n/g, ' '), q)}</div>
+            `;
+            item.addEventListener('click', () => {
+              state.activeCategoryId = null;
+              state.selectedNodeId = node.id;
+              expandPathTo(node.id);
+              const drink = getDrinkAncestor(node);
+              if (drink) {
+                expandSubtree(drink, 6);
+                openRecipeDrawer(drink);
+              }
+              renderFilterBar();
+              renderMindMap();
+              focusNode(node.id, 0.95);
+            });
+            sidebarBody.appendChild(item);
+          });
+          return;
+        }
+
+        // Normal category outline
+        const cats = state.activeCategoryId
+          ? (RAW_DATA.children || []).filter(c => c.id === state.activeCategoryId)
+          : (RAW_DATA.children || []);
+
+        const drinkCount = cats.reduce((s, c) => s + (c.children || []).length, 0);
+        sidebarTitle.textContent = t('sidebarMenu', drinkCount);
+
+        cats.forEach(cat => {
+          const catInfo = state.categoryOf.get(cat.id);
+          const color = catInfo ? catInfo.color.main : '#b57b3a';
+          const isOpen = state.sidebarExpandedCats.has(cat.id) || state.activeCategoryId === cat.id;
+          const wrap = document.createElement('div');
+          wrap.className = 'outline-cat' + (isOpen ? ' open' : '');
+
+          const header = document.createElement('div');
+          header.className = 'outline-cat-title';
+          const catTitleHtml = state.lang === 'zh'
+            ? `<span>${escapeHtml(cat._zh)} <span style="font-weight:400;font-size:11.5px;color:var(--text-muted);">${escapeHtml(cat._en)}</span></span>`
+            : `<span>${escapeHtml(cat._en)}</span>`;
+          header.innerHTML = `<span class="outline-chevron">▸</span><span class="cat-dot" style="background:${color}"></span>${catTitleHtml}<span class="outline-cat-badge">${(cat.children || []).length}</span>`;
+          header.addEventListener('click', () => {
+            const willOpen = !state.sidebarExpandedCats.has(cat.id);
+            if (willOpen) {
+              state.sidebarExpandedCats.add(cat.id);
+              state.expanded.add(RAW_DATA.id);
+              state.expanded.add(cat.id);
+              renderMindMap();
+              focusNode(cat.id, 0.85);
+            } else {
+              state.sidebarExpandedCats.delete(cat.id);
+            }
+            wrap.classList.toggle('open', willOpen);
+          });
+          wrap.appendChild(header);
+
+          const list = document.createElement('div');
+          list.className = 'outline-drinks';
+          (cat.children || []).forEach(drink => {
+            const el = document.createElement('div');
+            el.className = 'outline-drink' + (state.selectedNodeId === drink.id ? ' active' : '');
+            el.dataset.drinkId = drink.id;
+            const sz = drink._cupSize;
+            const szCls = sz === '1L' ? 'size-1L' : sz === '700ml' ? 'size-700' : sz === '500ml' ? 'size-500' : 'size-na';
+            const szLabel = sz || (state.lang === 'en' ? 'N/A' : '不做');
+            const nameText = getDisplayTitle(drink).replace(/\n/g, ' ');
+            el.innerHTML = `<span class="size-badge ${szCls}">${escapeHtml(szLabel)}</span><span>${escapeHtml(nameText)}</span>`;
+            el.addEventListener('click', () => {
+              state.selectedNodeId = drink.id;
+              expandPathTo(drink.id);
+              expandSubtree(drink, 6);
+              renderMindMap();
+              openRecipeDrawer(drink);
+              highlightSidebarDrink(drink.id);
+              focusNode(drink.id, 0.92);
+              if (window.innerWidth <= 1080) {
+                state.sidebarOpen = false;
+                sidebarEl.classList.add('collapsed');
+              }
+            });
+            list.appendChild(el);
+          });
+          wrap.appendChild(list);
+          sidebarBody.appendChild(wrap);
+        });
+      }
+
+      function highlightSidebarDrink(drinkId) {
+        sidebarBody.querySelectorAll('.outline-drink').forEach(el => {
+          el.classList.toggle('active', el.dataset.drinkId === drinkId);
+        });
+      }
+
+      // Recipe Card Drawer (pure ZH or pure EN)
+      function openRecipeDrawer(drinkNode) {
+        const cat = state.categoryOf.get(drinkNode.id);
+        drawerCatTag.textContent = cat ? getDisplayTitle(cat.node) : t('recipeFallback');
+        drawerCatTag.style.background = cat ? cat.color.main : '#b57b3a';
+        drawerTitle.textContent = getDisplayTitle(drinkNode).replace(/\n/g, ' ');
+        drawerBody.innerHTML = '';
+
+        const vessels = getVisibleChildren(drinkNode);
+        if (!vessels.length) {
+          drawerBody.innerHTML = `<div style="color:var(--text-muted);font-size:13px;">${escapeHtml(t('noSteps'))}</div>`;
+        } else {
+          vessels.forEach(vessel => {
+            const card = document.createElement('div');
+            card.className = 'vessel-card';
+            const steps = getVisibleChildren(vessel);
+            card.innerHTML = `
+              <div class="vessel-title">
+                <span>${escapeHtml(getDisplayTitle(vessel).replace(/\n/g, ' · '))}</span>
+                <span class="vessel-count">${escapeHtml(t('stepCount', steps.length))}</span>
+              </div>
+            `;
+
+            if (!steps.length) {
+              const empty = document.createElement('div');
+              empty.style.cssText = 'font-size:12.5px;color:var(--text-muted);';
+              empty.textContent = t('noSubSteps');
+              card.appendChild(empty);
+            } else {
+              steps.forEach(step => {
+                const extraChildren = getVisibleChildren(step);
+                const row = document.createElement('div');
+                row.className = 'step-item';
+                row.innerHTML = `
+                  <div class="step-check">✓</div>
+                  <div class="step-content">
+                    <div class="step-cn">${escapeHtml(getDisplayTitle(step).replace(/\n/g, ' '))}</div>
+                  </div>
+                `;
+                row.addEventListener('click', () => row.classList.toggle('checked'));
+                card.appendChild(row);
+
+                // Render nested extra sub-steps if any (e.g. cold/hot sub-vessels)
+                extraChildren.forEach(extra => {
+                  const subRow = document.createElement('div');
+                  subRow.className = 'step-item';
+                  subRow.style.paddingLeft = '26px';
+                  subRow.innerHTML = `
+                    <div class="step-check">✓</div>
+                    <div class="step-content">
+                      <div class="step-cn" style="font-size:12.5px;">↳ ${escapeHtml(getDisplayTitle(extra).replace(/\n/g, ' '))}</div>
+                    </div>
+                  `;
+                  subRow.addEventListener('click', () => subRow.classList.toggle('checked'));
+                  card.appendChild(subRow);
+                });
+              });
+            }
+            drawerBody.appendChild(card);
+          });
+        }
+
+        drawerEl.classList.remove('closed');
+      }
+
+      // Utilities
+      function escapeHtml(s) {
+        return String(s || '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
+      }
+
+      function highlightQuery(text, q) {
+        const escaped = escapeHtml(text);
+        const re = new RegExp(`(${q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')})`, 'gi');
+        return escaped.replace(re, '<mark>$1</mark>');
+      }
+
+      // Wire UI Events
+      document.getElementById('btn-sidebar').addEventListener('click', () => {
+        state.sidebarOpen = !state.sidebarOpen;
+        sidebarEl.classList.toggle('collapsed', !state.sidebarOpen);
+      });
+
+      document.getElementById('btn-close-drawer').addEventListener('click', () => {
+        drawerEl.classList.add('closed');
+      });
+
+      document.getElementById('btn-level-1').addEventListener('click', () => {
+        setExpandLevel(1);
+        renderMindMap();
+        fitToView(true);
+      });
+
+      document.getElementById('btn-level-2').addEventListener('click', () => {
+        setExpandLevel(2);
+        renderMindMap();
+        fitToView(true);
+      });
+
+      document.getElementById('btn-level-all').addEventListener('click', () => {
+        setExpandLevel(6);
+        renderMindMap();
+        fitToView(true);
+        showToast(t('toastExpanded'));
+      });
+
+      function setLanguage(lang) {
+        if (state.lang === lang) return;
+        state.lang = lang;
+        localStorage.setItem('mt_lang', state.lang);
+        applyLanguageUI();
+        renderFilterBar();
+        renderSidebar();
+        renderMindMap();
+        if (state.selectedNodeId) {
+          const drink = getDrinkAncestor(state.nodeIndex.get(state.selectedNodeId));
+          if (drink && !drawerEl.classList.contains('closed')) openRecipeDrawer(drink);
+        }
+        showToast(t('toastLang'));
+      }
+
+      document.getElementById('btn-lang-zh').addEventListener('click', () => setLanguage('zh'));
+      document.getElementById('btn-lang-en').addEventListener('click', () => setLanguage('en'));
+
+      document.getElementById('btn-theme').addEventListener('click', () => {
+        state.theme = state.theme === 'dark' ? 'light' : 'dark';
+        localStorage.setItem('mt_theme', state.theme);
+        applyTheme();
+        renderMindMap();
+      });
+
+      document.getElementById('btn-zoom-in').addEventListener('click', () => {
+        const rect = viewport.getBoundingClientRect();
+        const cx = rect.width / 2, cy = rect.height / 2;
+        const next = Math.min(2.6, state.scale * 1.2);
+        const r = next / state.scale;
+        animateCameraTo(cx - (cx - state.tx) * r, cy - (cy - state.ty) * r, next, 180);
+      });
+
+      document.getElementById('btn-zoom-out').addEventListener('click', () => {
+        const rect = viewport.getBoundingClientRect();
+        const cx = rect.width / 2, cy = rect.height / 2;
+        const next = Math.max(0.16, state.scale / 1.2);
+        const r = next / state.scale;
+        animateCameraTo(cx - (cx - state.tx) * r, cy - (cy - state.ty) * r, next, 180);
+      });
+
+      document.getElementById('btn-fit').addEventListener('click', () => fitToView(true));
+
+      // Search Input
+      let searchDebounce = null;
+      searchInput.addEventListener('input', () => {
+        clearTimeout(searchDebounce);
+        searchDebounce = setTimeout(() => {
+          state.searchQuery = searchInput.value;
+          searchClear.classList.toggle('visible', state.searchQuery.length > 0);
+          state.matchedIds.clear();
+
+          const q = state.searchQuery.trim().toLowerCase();
+          if (q) {
+            if (!state.sidebarOpen) {
+              state.sidebarOpen = true;
+              sidebarEl.classList.remove('collapsed');
+            }
+            for (const [id, node] of state.nodeIndex) {
+              if (node._depth > 0 && !node._isEnTrans && node._searchText.includes(q)) {
+                state.matchedIds.add(id);
+                expandPathTo(id);
+              }
+            }
+          }
+          renderSidebar();
+          renderMindMap();
+        }, 160);
+      });
+
+      searchClear.addEventListener('click', () => {
+        searchInput.value = '';
+        state.searchQuery = '';
+        state.matchedIds.clear();
+        searchClear.classList.remove('visible');
+        renderSidebar();
+        renderMindMap();
+      });
+
+      // Keyboard Shortcuts
+      document.addEventListener('keydown', (e) => {
+        if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'f') {
+          e.preventDefault();
+          searchInput.focus();
+          searchInput.select();
+        } else if (e.key === 'Escape') {
+          if (document.activeElement === searchInput) {
+            searchInput.blur();
+          } else if (!drawerEl.classList.contains('closed')) {
+            drawerEl.classList.add('closed');
+          }
+        } else if (document.activeElement !== searchInput) {
+          if (e.key === '0') fitToView(true);
+          else if (e.key === '=' || e.key === '+') document.getElementById('btn-zoom-in').click();
+          else if (e.key === '-') document.getElementById('btn-zoom-out').click();
+        }
+      });
+
+      // Auto-refit on iPad orientation change / window resize
+      let resizeTimer = null;
+      window.addEventListener('resize', () => {
+        clearTimeout(resizeTimer);
+        resizeTimer = setTimeout(() => fitToView(true), 180);
+      });
+
+      // Initial render
+      applyLanguageUI();
+      renderFilterBar();
+      renderSidebar();
+      renderMindMap();
+      fitToView(false);
+      } // end startApp
+
+      // Register Service Worker for iPad offline cache & auto-update
+      if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+        window.addEventListener('load', () => {
+          navigator.serviceWorker.register('./sw.js').catch(() => {});
+        });
+      }
+
+      bootAuth();
+    })();
+  </script>
+</body>
+</html>

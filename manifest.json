@@ -1,0 +1,17 @@
+{
+  "name": "奶茶树 Milk Tea Tree",
+  "short_name": "奶茶树",
+  "description": "奶茶配方交互式思维导图（只读离线版）",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#faf7f2",
+  "theme_color": "#261e18",
+  "icons": [
+    {
+      "src": "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='%23261e18'/><text x='50' y='68' font-size='58' text-anchor='middle'>🧋</text></svg>",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}
