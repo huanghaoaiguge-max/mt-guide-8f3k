@@ -1370,6 +1370,7 @@
         theme: localStorage.getItem('mt_theme') || 'light',
         lang: localStorage.getItem('mt_lang') || 'zh', // 'zh' | 'en'
         activeCategoryId: null, // null = show all
+        focusedDrinkId: null, // when set, mind map renders ONLY this drink & its recipe
         selectedNodeId: null,
         searchQuery: '',
         matchedIds: new Set(),
@@ -1710,7 +1711,8 @@
           }
         }
 
-        const rootItem = measureNode(RAW_DATA);
+        const rootNode = (state.focusedDrinkId && state.nodeIndex.get(state.focusedDrinkId)) || RAW_DATA;
+        const rootItem = measureNode(rootNode);
         assignCoords(rootItem, 0, 0);
         return { rootItem, layoutNodes, layoutLinks };
       }
@@ -2180,6 +2182,7 @@
         allChip.innerHTML = `<span>${escapeHtml(t('allCategories'))}</span><span class="cat-count">${drinkTotal}</span>`;
         allChip.addEventListener('click', () => {
           state.activeCategoryId = null;
+          state.focusedDrinkId = null;
           renderFilterBar();
           renderSidebar();
           renderMindMap();
@@ -2196,6 +2199,7 @@
           chip.innerHTML = `<span class="cat-dot" style="background:${color}"></span><span>${escapeHtml(getDisplayTitle(cat))}</span><span class="cat-count">${(cat.children || []).length}</span>`;
           chip.addEventListener('click', () => {
             state.activeCategoryId = isActive ? null : cat.id;
+            state.focusedDrinkId = null;
             if (state.activeCategoryId) {
               state.expanded.add(RAW_DATA.id);
               state.expanded.add(cat.id);
@@ -2245,15 +2249,26 @@
             item.addEventListener('click', () => {
               state.activeCategoryId = null;
               state.selectedNodeId = node.id;
-              expandPathTo(node.id);
               const drink = getDrinkAncestor(node);
               if (drink) {
+                state.focusedDrinkId = drink.id;
                 expandSubtree(drink, 6);
                 openRecipeDrawer(drink);
+              } else {
+                state.focusedDrinkId = null;
+                expandPathTo(node.id);
               }
               renderFilterBar();
               renderMindMap();
-              focusNode(node.id, 0.95);
+              if (drink) {
+                fitToView(true);
+              } else {
+                focusNode(node.id, 0.95);
+              }
+              if (window.innerWidth <= 1080) {
+                state.sidebarOpen = false;
+                sidebarEl.classList.add('collapsed');
+              }
             });
             sidebarBody.appendChild(item);
           });
@@ -2285,6 +2300,7 @@
             const willOpen = !state.sidebarExpandedCats.has(cat.id);
             if (willOpen) {
               state.sidebarExpandedCats.add(cat.id);
+              state.focusedDrinkId = null;
               state.expanded.add(RAW_DATA.id);
               state.expanded.add(cat.id);
               renderMindMap();
@@ -2309,16 +2325,16 @@
             el.innerHTML = `<span class="size-badge ${szCls}">${escapeHtml(szLabel)}</span><span>${escapeHtml(nameText)}</span>`;
             el.addEventListener('click', () => {
               state.selectedNodeId = drink.id;
-              expandPathTo(drink.id);
+              state.focusedDrinkId = drink.id;
               expandSubtree(drink, 6);
-              renderMindMap();
               openRecipeDrawer(drink);
               highlightSidebarDrink(drink.id);
-              focusNode(drink.id, 0.92);
               if (window.innerWidth <= 1080) {
                 state.sidebarOpen = false;
                 sidebarEl.classList.add('collapsed');
               }
+              renderMindMap();
+              fitToView(true);
             });
             list.appendChild(el);
           });
@@ -2424,18 +2440,21 @@
       });
 
       document.getElementById('btn-level-1').addEventListener('click', () => {
+        state.focusedDrinkId = null;
         setExpandLevel(1);
         renderMindMap();
         fitToView(true);
       });
 
       document.getElementById('btn-level-2').addEventListener('click', () => {
+        state.focusedDrinkId = null;
         setExpandLevel(2);
         renderMindMap();
         fitToView(true);
       });
 
       document.getElementById('btn-level-all').addEventListener('click', () => {
+        state.focusedDrinkId = null;
         setExpandLevel(6);
         renderMindMap();
         fitToView(true);
