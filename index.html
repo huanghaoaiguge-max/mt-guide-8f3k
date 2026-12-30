@@ -1119,6 +1119,7 @@
           <button class="lang-btn" id="btn-lang-en" type="button">English</button>
         </div>
 
+        <button class="btn btn-icon" id="btn-sync" title="强制刷新最新配方 / Force refresh">🔄</button>
         <button class="btn btn-icon" id="btn-theme" title="切换浅色 / 暗夜主题">🌙</button>
       </div>
     </header>
@@ -1169,14 +1170,34 @@
     <div class="toast" id="toast"></div>
   </div>
 
-  <script src="./milk-tea-data.enc.js"></script>
   <script>
     (() => {
       'use strict';
 
-      // --- Password-based AES-256-GCM Authorization Gate ---
-      const ENC_PAYLOAD = window.MILK_TEA_ENC;
+      // --- Password-based AES-256-GCM Authorization Gate with Cache-Busting Live Fetch ---
+      let ENC_PAYLOAD = null;
       const AUTH_PWD_STORAGE = 'mt_access_pwd_v2';
+      const PAYLOAD_CACHE_STORAGE = 'mt_enc_payload_cache_v1';
+
+      async function loadLatestEncryptedPayload() {
+        // Always bypass browser & CDN cache when online; fall back to localStorage when offline
+        try {
+          const res = await fetch(`./milk-tea-data.enc.js?t=${Date.now()}`, { cache: 'no-store' });
+          if (res.ok) {
+            const text = await res.text();
+            const m = text.match(/window\.MILK_TEA_ENC\s*=\s*(\{[\s\S]*\})\s*;?/);
+            if (m) {
+              const parsed = JSON.parse(m[1]);
+              try { localStorage.setItem(PAYLOAD_CACHE_STORAGE, m[1]); } catch {}
+              return parsed;
+            }
+          }
+        } catch {}
+        // Offline fallback
+        const cached = localStorage.getItem(PAYLOAD_CACHE_STORAGE);
+        if (cached) return JSON.parse(cached);
+        throw new Error('NO_DATA');
+      }
 
       function b64ToBytes(b64) {
         const std = b64.replace(/-/g, '+').replace(/_/g, '/');
@@ -1220,6 +1241,32 @@
         const inputEl = document.getElementById('auth-token-input');
         const errEl = document.getElementById('auth-error');
         const unlockBtn = document.getElementById('btn-auth-unlock');
+
+        try {
+          ENC_PAYLOAD = await loadLatestEncryptedPayload();
+        } catch {
+          errEl.textContent = '无法加载数据，请检查网络后重试 / Failed to load data, check network.';
+          return;
+        }
+
+        // Force-refresh button clears SW caches and reloads latest version on iPad
+        const syncBtn = document.getElementById('btn-sync');
+        if (syncBtn) {
+          syncBtn.addEventListener('click', async () => {
+            syncBtn.textContent = '⏳';
+            try {
+              if ('caches' in window) {
+                const keys = await caches.keys();
+                await Promise.all(keys.map(k => caches.delete(k)));
+              }
+              if ('serviceWorker' in navigator) {
+                const regs = await navigator.serviceWorker.getRegistrations();
+                await Promise.all(regs.map(r => r.update()));
+              }
+            } catch {}
+            location.replace(`${location.pathname}?r=${Date.now()}`);
+          });
+        }
 
         async function tryUnlock(pwd, silent = false) {
           if (!pwd) return false;

@@ -1,11 +1,8 @@
-// Service Worker for 奶茶树 Milk Tea Tree
-// Strategy: Network-First for HTML/data so iPad auto-updates when online,
-// falling back to cache seamlessly when offline.
-const CACHE_NAME = 'milk-tea-tree-v19';
+// Service Worker for Milk Tea Tree — v20 (no-cache data pass-through for instant iPad updates)
+const CACHE_NAME = 'milk-tea-tree-v20';
 const ASSETS = [
   './',
   './index.html',
-  './milk-tea-data.enc.js',
   './manifest.json'
 ];
 
@@ -27,8 +24,12 @@ self.addEventListener('activate', (event) => {
 
 self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') return;
+  // Let encrypted data payload bypass SW cache completely (handled by index.html live fetch + localStorage)
+  if (event.request.url.includes('milk-tea-data.enc.js')) {
+    return;
+  }
   event.respondWith(
-    fetch(event.request, { cache: 'no-cache' })
+    fetch(event.request, { cache: 'no-store' })
       .then((response) => {
         if (response && response.status === 200) {
           const copy = response.clone();
